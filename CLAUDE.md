@@ -226,12 +226,12 @@ Detection validates consistency and warns about:
 
 ## Database Schema
 
-**File:** `delphi_symbols.db` (SQLite with WAL mode)
+**File:** `delphi_symbols.db` (SQLite with WAL mode). By default the tools open the one next to their exe; the database in use is `W:\bin\delphi_symbols.db`, not a file in this repo.
 
 **Core tables:**
 - `symbols` - Symbol definitions (name, type, content, file_path, framework, etc.)
 - `symbols_fts` - FTS5 full-text search index
-- `vec_embeddings` - Vector embeddings (1536-dimensional)
+- `vec_embeddings` - Vector embeddings; created only when indexing with embeddings enabled
 - `query_cache` - Persistent query result cache (keyed by query_hash)
 - `query_log` - Query analytics and history
 - `indexed_folders` - Incremental indexing tracking
@@ -291,7 +291,7 @@ delphi-indexer.exe "C:\Projects\MyApplication" --category user
 delphi-indexer.exe "C:\...\source\vcl" --category stdlib --framework VCL
 ```
 
-**Use `index-all.bat [--force]`** for automated batch indexing (rebuilds `delphi_symbols.db` from all configured source folders plus the CHM docs).
+**Use `index-all.bat [--force]`** for automated batch indexing (updates `delphi_symbols.db` from all configured source folders; `--force` reindexes every file instead of only the new or modified ones). Its last step, the CHM docs, currently fails on every `.chm` file: the `official_help` category is empty and the scheduled reindex reports exit 1 even when the sources index correctly.
 
 ## Performance
 
@@ -370,8 +370,8 @@ See `BENCHMARK-embedding-quality.md` for detailed quality test results.
 ## Architecture
 
 ### Indexing Pipeline
-1. **uFolderScanner.pas** - Recursive .pas file discovery
-2. **uASTProcessor.pas** - Pascal AST parsing + comment extraction (via DelphiAST)
+1. **uChangeDetector.pas** - Finds new, modified and deleted files (default, incremental mode); with `--force`, **uFolderScanner.pas** lists every .pas file
+2. **uParallelASTProcessor.pas** (incremental) / **uASTProcessor.pas** (`--force`) - Pascal AST parsing + comment extraction (via DelphiAST)
 3. **uIndexerEmbeddings.Ollama.pas** - Vector embedding generation
 4. **uDatabaseBuilder.pas** - SQLite storage with FTS5
 
@@ -403,7 +403,7 @@ See `BENCHMARK-embedding-quality.md` for detailed quality test results.
 - **vec0.dll** - sqlite-vec extension (included in `bin/`)
 
 **Delphi libraries:**
-- **mORMot 2** - JSON processing
+- **System.JSON** (RTL) - JSON processing
 - **FireDAC** - Database access (included with RAD Studio)
 - **DelphiAST** - Pascal AST parsing (included)
 
@@ -434,9 +434,8 @@ sqlite3 delphi_symbols.db "VACUUM"
 - Use `CheckFTS5.exe` to verify FTS5 support
 
 **Cache Behavior:**
-- Cache source: `cache_valid = 1` (first query with hash)
-- Cache hit: `cache_valid = 0` (repeated query, analytics only)
-- One cache entry per unique query hash
+- The cache is the `query_cache` table, one row per query hash; `cache_valid = 0` there means the entry was invalidated
+- `query_log` keeps every query for analytics. Its own `cache_valid` is 1 for a cache miss and 0 for a cache hit or an invalidated row; it only acts as cache in old databases without `query_cache`
 - Cache invalidated when delphi-indexer modifies data
 
 **Automatic Exclusions:**
@@ -448,7 +447,7 @@ delphi-indexer skips these folders automatically:
 
 ## Code Patterns
 
-**Connection Setup (CRITICAL):**
+**Connection Setup:**
 ```pascal
 // FireDAC SQLite connection with external DLL for FTS5
 FDConnection.DriverName := 'SQLite';
@@ -489,7 +488,7 @@ QueryHash := GenerateQueryHash(Query, [Filters...]);
 
 - **Platform:** Windows x64
 - **Delphi:** RAD Studio 12
-- **Project files:** `delphi-indexer.dproj`, `delphi-lookup.dproj`, `CheckFTS5.dproj`
+- **Project files:** `delphi-indexer.dproj`, `delphi-lookup.dproj`, `delphi-lsp-server.dproj` (LSP server, units in `LSP/`), `CheckFTS5.dproj`
 
 ---
 
