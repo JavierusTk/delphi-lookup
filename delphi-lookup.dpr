@@ -605,7 +605,7 @@ begin
   WriteLn('  -n, --num-results <n>: Number of results (default: 5)');
   WriteLn('  --max-distance <val> : Max vector distance for semantic search (default: 1.5)');
   WriteLn('  --type <value>       : Filter by content type (code, help, markdown, comment)');
-  WriteLn('  --symbol <value>     : Filter by symbol type (class, function, const, etc.)');
+  WriteLn('  --symbol <value>     : Filter by symbol type (type, function, const, etc.)');
   WriteLn('  --category <value>   : Filter by source category (user, stdlib, third_party)');
   WriteLn('  --prefer <value>     : Boost specific category in results');
   WriteLn('  --domain <tag>       : Filter by domain tag');

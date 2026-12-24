@@ -70,7 +70,7 @@ delphi-lookup.exe "validation logic" --use-reranker --candidates 100
 - `--framework` - Filter by framework: `VCL`, `FMX`, `RTL`
 - `--category` - Filter by category: `user`, `stdlib`, `third_party`, `official_help`
 - `--prefer` - Boost category in results (doesn't exclude others)
-- `--symbol` - Filter by type: `class`, `function`, `const`, `var`, etc.
+- `--symbol` - Filter by type: `type` (classes, interfaces and records), `function`, `const`, `var`, etc.
 - `--use-reranker` - Enable two-stage reranking (improves precision ~75% → ~95%, +100ms)
 - `--candidates` - Candidate count for reranking (default: 50)
 
