@@ -105,7 +105,7 @@ delphi-lookup.exe "<query>" [options]
 
 **Filter Options:**
 - `--type <value>` - Content type: `code`, `help`, `markdown`, `comment`
-- `--symbol <value>` - Symbol type: `class`, `interface`, `record`, `function`, `procedure`, `constructor`, `destructor`, `property`, `type`, `const`, `var`
+- `--symbol <value>` - Symbol type: `type` (classes, interfaces and records included), `function`, `procedure`, `constructor`, `destructor`, `property`, `const`, `var`
 - `--category <value>` - Source category: `user`, `stdlib`, `third_party`, `official_help`, `project_docs`
 - `--prefer <value>` - Boost category in results (same values as --category)
 - `--domain <tag>` - Filter by domain tag (from glossary enrichment)
