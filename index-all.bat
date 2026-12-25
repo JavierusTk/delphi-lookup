@@ -12,13 +12,23 @@ REM   - Added --index-chm loop to populate the official_help category
 REM   - Added pre-flight "if exist" check that prints [SKIP] instead of silently
 REM     wasting indexer-time on a non-existent path
 REM
-REM Usage: index-all.bat [--force]
-REM   --force  Full reindex (repopulates all data including is_declaration)
-REM   default  Incremental (only new/modified files)
+REM Usage: index-all.bat [--force] [--with-help]
+REM   --force      Full reindex (repopulates all data including is_declaration)
+REM   --with-help  Also try the CHM docs. Off by default: CHM extraction does not
+REM                work yet (Tools\chm_extractor extracts 0 topics)
+REM   default      Incremental (only new/modified files)
+REM
+REM Exit code: 0 = every existing folder was indexed, 1 = at least one failed.
 REM ============================================================================
 
 set INDEXER=delphi-indexer.exe
-set FORCE_FLAG=%1
+set "FORCE_FLAG="
+set "WITH_HELP="
+set ERRORS=0
+for %%A in (%*) do (
+    if /I "%%~A"=="--force" set "FORCE_FLAG=--force"
+    if /I "%%~A"=="--with-help" set "WITH_HELP=1"
+)
 set START_TIME=%TIME%
 
 REM Quote the entire RHS so cmd doesn't break on the (x86) parentheses inside
@@ -114,13 +124,16 @@ echo.
 echo [OFFICIAL_HELP] Indexing CHM documentation...
 echo ----------------------------------------------------------------------------
 
-if exist "%DELPHI_HELP%" (
+if not defined WITH_HELP (
+    echo [SKIP] CHM docs: use --with-help
+) else if exist "%DELPHI_HELP%" (
     for %%C in ("!DELPHI_HELP!\*.chm") do (
         echo.
         echo Indexing %%~nxC...
         %INDEXER% --index-chm "%%C" --delphi-version 12.0 %FORCE_FLAG%
         if errorlevel 1 (
             echo WARNING: Error indexing %%~nxC, continuing...
+            set /a ERRORS+=1
         )
     )
 ) else (
@@ -132,7 +145,7 @@ REM SUMMARY
 REM ============================================================================
 echo.
 echo ============================================================================
-echo Indexing Complete!
+echo Indexing Complete: %ERRORS% step(s) failed
 echo Started:  %START_TIME%
 echo Finished: %TIME%
 echo ============================================================================
@@ -172,6 +185,7 @@ if defined _FW (
 )
 if errorlevel 1 (
     echo WARNING: Error indexing !_PATH!, continuing...
+    set /a ERRORS+=1
 )
 exit /b 0
 
@@ -191,6 +205,7 @@ echo Scanning packages in !_PATH! [category=!_CAT!]...
 %INDEXER% --scan-packages "!_PATH!" --category !_CAT!
 if errorlevel 1 (
     echo WARNING: Error scanning packages in !_PATH!, continuing...
+    set /a ERRORS+=1
 )
 exit /b 0
 
@@ -201,5 +216,7 @@ echo INDEXING FAILED
 echo ============================================================================
 exit /b 1
 
+REM CMD keeps the last program's errorlevel, so the result is set here on purpose.
 :end
-endlocal
+if %ERRORS% GTR 0 (endlocal & exit /b 1)
+endlocal & exit /b 0
