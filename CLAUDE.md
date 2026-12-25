@@ -291,7 +291,7 @@ delphi-indexer.exe "C:\Projects\MyApplication" --category user
 delphi-indexer.exe "C:\...\source\vcl" --category stdlib --framework VCL
 ```
 
-**Use `index-all.bat [--force]`** for automated batch indexing (updates `delphi_symbols.db` from all configured source folders; `--force` reindexes every file instead of only the new or modified ones). Its last step, the CHM docs, currently fails on every `.chm` file: the `official_help` category is empty and the scheduled reindex reports exit 1 even when the sources index correctly.
+**Use `index-all.bat [--force] [--with-help]`** for automated batch indexing (updates `delphi_symbols.db` from all configured source folders; `--force` reindexes every file instead of only the new or modified ones). It exits 1 if any source folder or package scan fails, 0 otherwise. The CHM docs are skipped unless you pass `--with-help`: extraction does not work yet (`Tools/chm_extractor` extracts 0 topics), so the `official_help` category is empty.
 
 ## Performance
 
